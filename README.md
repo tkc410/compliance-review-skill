@@ -68,7 +68,7 @@ PR / diff ──▶ run_checks.py ──▶ R1 … R10 (deterministic, no model)
           all PASS └──▶ LLM review (review_prompt.md: trade-offs, tests, blast radius, ≤ 5 comments)
                               │
                               ▼
-                 receipts/review-<sha>.json   ◀── same checks run in CI (.github/workflows/review.yml)
+                 receipts/review-<sha>.json   ◀── same checks gate every PR in CI (.github/workflows/review.yml)
 ```
 
 ### Receipt example (abridged)

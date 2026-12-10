@@ -18,17 +18,19 @@ def git(cwd, *args):
 @pytest.fixture
 def remote(tmp_path, monkeypatch):
     """A bare repo shaped like GitHub: main + refs/pull/7/head (bad PR) + refs/pull/8/head (good PR)."""
+    base = git(REPO, "rev-parse", "HEAD")
+    bare = tmp_path / "remote.git"
+    subprocess.run(["git", "init", "--quiet", "--bare", str(bare)], check=True)
+    git(REPO, "push", "--quiet", str(bare), f"{base}:refs/heads/main")
     work = tmp_path / "work"
-    subprocess.run(["git", "clone", "--quiet", str(REPO), str(work)], check=True)
+    subprocess.run(["git", "clone", "--quiet", str(bare), str(work)], check=True)
     git(work, "config", "user.email", "t@example.invalid"); git(work, "config", "user.name", "t")
     shas = {}
     for n, patch in ((7, "bad"), (8, "good")):
-        git(work, "checkout", "--quiet", "--detach", "origin/main")
+        git(work, "checkout", "--quiet", "--detach", base)
         git(work, "apply", str(REPO / f"demo/{patch}_pr_patch.diff"))
         git(work, "add", "-A"); git(work, "commit", "--quiet", "-m", patch)
         shas[n] = git(work, "rev-parse", "HEAD")
-    bare = tmp_path / "remote.git"
-    subprocess.run(["git", "clone", "--quiet", "--bare", str(REPO), str(bare)], check=True)
     git(bare, "fetch", "--quiet", str(work), *[f"{s}:refs/pull/{n}/head" for n, s in shas.items()])
     bodies = {7: (REPO / "demo/bad_pr_patch.diff").read_text().split("diff --git")[0],
               8: (REPO / "demo/good_pr_patch.diff").read_text().split("diff --git")[0]}
