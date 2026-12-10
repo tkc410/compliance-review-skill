@@ -1,0 +1,17 @@
+# Tools the model-facing pipeline may call. Read-only unless mode: write (rule R4).
+# Write tools must also appear in write_allowlist.yaml and be gated by the verifier.
+tools:
+  - name: item.get
+    mode: read
+  - name: seller.get
+    mode: read
+  - name: policy.search
+    mode: read
+  - name: precedent.search
+    mode: read
+  - name: listing.takedown
+    mode: write
+    gated_by: verifier
+  - name: case.open
+    mode: write
+    gated_by: verifier

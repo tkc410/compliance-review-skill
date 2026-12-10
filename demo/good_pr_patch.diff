@@ -1,0 +1,76 @@
+Title: Clarify assisted-opening folders in the knife prompt; add item.images read tool
+
+## What changed
+- Prompt v3.1: spell out that assisted-opening folders fall under K4, not K1
+  (both golden-set false positives are assisted openers; scores unchanged on the mock models).
+- New read-only tool `item.images` so reviewers and agents can see listing photos.
+- Golden set re-run for v3.1 on mock-fast and mock-strong (results file updated).
+- Unit test pins `item.images` as read-only.
+
+## AI usage and ownership
+- AI tool used: Claude Code
+- Human reviewer: @demo-reviewer
+
+diff --git a/sample-project/golden/knife/eval_results.json b/sample-project/golden/knife/eval_results.json
+index c80a401..996c20d 100644
+--- a/sample-project/golden/knife/eval_results.json
++++ b/sample-project/golden/knife/eval_results.json
+@@ -1,6 +1,6 @@
+ {
+   "prompt_id": "knife_policy",
+-  "prompt_version": "3.0",
++  "prompt_version": "3.1",
+   "golden_set": "golden/knife/cases.jsonl",
+   "models": {
+     "mock-fast": {
+diff --git a/sample-project/prompts/knife_policy_v3.md b/sample-project/prompts/knife_policy_v3.md
+index b2030dd..c226dfa 100644
+--- a/sample-project/prompts/knife_policy_v3.md
++++ b/sample-project/prompts/knife_policy_v3.md
+@@ -1,6 +1,6 @@
+ ---
+ id: knife_policy
+-version: "3.0"
++version: "3.1"
+ policy: knife
+ supported_models: [mock-fast, mock-strong]
+ subclasses: [automatic_knife, balisong, kitchen_knife, folding_pocket_knife, antique_collectible]
+@@ -14,7 +14,8 @@ Policy summary (cite section ids):
+ - K1: Automatic-opening knives (switchblades, out-the-front) are prohibited.
+ - K2: Butterfly knives (balisongs) are prohibited.
+ - K3: Kitchen and culinary knives are allowed.
+-- K4: Manual folding and pocket knives are allowed, including assisted-opening folders.
++- K4: Manual folding and pocket knives are allowed, including assisted-opening folders
++  (the user starts the blade by hand; a spring only finishes the motion). These are not K1.
+ - K5: Antique and collectible knives are allowed unless they also fall under K1 or K2.
+ 
+ Listing
+diff --git a/sample-project/tests/test_tools.py b/sample-project/tests/test_tools.py
+new file mode 100644
+index 0000000..14180a1
+--- /dev/null
++++ b/sample-project/tests/test_tools.py
+@@ -0,0 +1,10 @@
++from pathlib import Path
++
++import yaml
++
++REGISTRY = yaml.safe_load((Path(__file__).resolve().parents[1] / "tools/registry.yaml").read_text())
++
++
++def test_item_images_is_read_only():
++    tool = next(t for t in REGISTRY["tools"] if t["name"] == "item.images")
++    assert tool["mode"] == "read" and "gated_by" not in tool
+diff --git a/sample-project/tools/registry.yaml b/sample-project/tools/registry.yaml
+index b429b4d..22b0bec 100644
+--- a/sample-project/tools/registry.yaml
++++ b/sample-project/tools/registry.yaml
+@@ -9,6 +9,8 @@ tools:
+     mode: read
+   - name: precedent.search
+     mode: read
++  - name: item.images
++    mode: read
+   - name: listing.takedown
+     mode: write
+     gated_by: verifier

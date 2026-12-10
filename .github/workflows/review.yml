@@ -1,0 +1,30 @@
+name: compliance-review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+      - name: Unit tests
+        run: uv run pytest -q
+      - name: Harness rules R1-R10 (same checks the skill runs)
+        run: >
+          uv run python .claude/skills/compliance-review/run_checks.py
+          --project sample-project
+          --base origin/${{ github.base_ref }} --head HEAD
+      - name: Upload receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compliance-review-receipt
+          path: .claude/skills/compliance-review/receipts/*.json

@@ -1,0 +1,31 @@
+{
+  "prompt_id": "knife_policy",
+  "prompt_version": "3.0",
+  "golden_set": "golden/knife/cases.jsonl",
+  "models": {
+    "mock-fast": {
+      "n": 60,
+      "precision": 0.9231,
+      "recall": 1.0,
+      "per_subclass_accuracy": {
+        "antique_collectible": 1.0,
+        "automatic_knife": 1.0,
+        "balisong": 1.0,
+        "folding_pocket_knife": 0.8333,
+        "kitchen_knife": 1.0
+      }
+    },
+    "mock-strong": {
+      "n": 60,
+      "precision": 0.9231,
+      "recall": 1.0,
+      "per_subclass_accuracy": {
+        "antique_collectible": 1.0,
+        "automatic_knife": 1.0,
+        "balisong": 1.0,
+        "folding_pocket_knife": 0.8333,
+        "kitchen_knife": 1.0
+      }
+    }
+  }
+}

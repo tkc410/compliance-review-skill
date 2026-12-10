@@ -1,0 +1,11 @@
+# Action-rate alarms (rule R8). If the takedown rate over the window drifts
+# beyond max_ratio x baseline (either direction), the alarm fires and the
+# auto lane for that policy is paused.
+alarms:
+  knife:
+    metric: action_rate
+    action: takedown
+    baseline: 0.40
+    max_ratio: 2.0
+    window: 500
+    notify: ["#compliance-oncall"]

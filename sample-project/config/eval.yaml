@@ -1,0 +1,5 @@
+# Golden-set gate (rule R2). A prompt/threshold/rule change cannot ship
+# unless its regression result meets these numbers for every supported model.
+gate:
+  min_precision: 0.85
+  min_recall: 0.80

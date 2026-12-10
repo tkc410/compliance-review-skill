@@ -1,0 +1,4 @@
+# The only tools allowed to change state. Adding a line here is a reviewed decision.
+write_tools:
+  - listing.takedown
+  - case.open

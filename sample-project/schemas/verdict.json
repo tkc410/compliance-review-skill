@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Verdict",
+  "type": "object",
+  "required": ["action", "subclass", "confidence", "rationale", "citations"],
+  "additionalProperties": false,
+  "properties": {
+    "action": {"type": "string", "enum": ["takedown", "allow"]},
+    "subclass": {"type": "string"},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "rationale": {"type": "string"},
+    "citations": {"type": "array", "items": {"type": "string"}}
+  }
+}

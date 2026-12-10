@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+sample-project/traces/
+.claude/skills/compliance-review/receipts/*.json
+!.claude/skills/compliance-review/receipts/.gitkeep
+.DS_Store
+.cache/

@@ -1,0 +1,6 @@
+# Model cascade: try the cheap model first, escalate when it is unsure.
+# Every prompt must declare and pass against every model listed here (rule R1).
+cascade:
+  - id: mock-fast
+  - id: mock-strong
+escalate_below: 0.90

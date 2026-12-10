@@ -1,0 +1,10 @@
+# Confidence routing bands, per policy. The business owns these numbers;
+# pipeline code only reads them (rule R5).
+#   confidence >= auto   -> act automatically
+#   confidence >= human  -> human review queue
+#   below human          -> log only, no action
+policies:
+  knife:
+    auto: 0.90
+    human: 0.70
+    log: 0.0

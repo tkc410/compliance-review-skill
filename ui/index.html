@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compliance Review Console</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#fff; --ink:#15171c; --muted:#5d6470; --line:#e3e6eb; --soft:#f0f2f5;
+  --accent:#3b5bdb; --pass:#1f8a4c; --pass-bg:#e7f6ed; --fail:#c92a2a; --fail-bg:#fdecec;
+  --skip:#7a808a; --skip-bg:#eff1f4; --warn:#b26a00; --warn-bg:#fff4e0;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0f1115; --panel:#171a20; --ink:#e8eaee; --muted:#9aa1ad; --line:#2a2f38; --soft:#1e222a;
+  --accent:#7c94ff; --pass:#4cc38a; --pass-bg:#15291f; --fail:#ff6b6b; --fail-bg:#331a1c;
+  --skip:#9aa1ad; --skip-bg:#22262e; --warn:#f0b44c; --warn-bg:#2e2414;
+}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+header h1{font-size:16px;margin:0;font-weight:650}
+header .tag{color:var(--muted);font-size:13px}
+header .spacer{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--muted);padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--soft);color:var(--ink);font-weight:600}
+.layout{display:grid;grid-template-columns:290px 1fr;min-height:calc(100vh - 55px)}
+aside{border-right:1px solid var(--line);padding:18px 14px;background:var(--panel)}
+aside h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:6px 8px 8px}
+aside h2 + .list{margin-bottom:22px}
+.item{display:block;width:100%;text-align:left;border:1px solid transparent;background:none;color:inherit;font:inherit;padding:9px 10px;border-radius:8px;cursor:pointer}
+.item:hover{background:var(--soft)}
+.item[aria-current=true]{background:var(--soft);border-color:var(--line)}
+.item .t{font-weight:550;display:block}
+.item .s{color:var(--muted);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{color:var(--muted);font-size:13px;padding:4px 10px}
+main{padding:22px 28px 60px;max-width:1180px;width:100%}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.card h3{margin:0 0 10px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.pr-title{font-size:19px;font-weight:650;margin:0 0 6px}
+.desc{white-space:pre-wrap;color:var(--muted);margin:8px 0 12px;font-size:13.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+.chip{font:12px var(--mono);background:var(--soft);border:1px solid var(--line);padding:2px 8px;border-radius:6px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{border:0;background:var(--accent);color:#fff;font:inherit;font-weight:600;padding:9px 16px;border-radius:8px;cursor:pointer}
+.btn:disabled{opacity:.55;cursor:progress}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.hint{color:var(--muted);font-size:12.5px}
+.urlrow{display:flex;gap:8px;flex-wrap:wrap}
+.urlrow input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--bg);color:var(--ink)}
+#url{flex:1;min-width:280px;font-family:var(--mono);font-size:13px}
+#project{width:190px}
+.pr-title a{color:inherit;text-decoration:none}.pr-title a[href]:hover{text-decoration:underline}
+textarea{width:100%;min-height:220px;font:12.5px var(--mono);border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:stretch;gap:10px;margin-bottom:16px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.step .n{font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.step .h{font-weight:600;margin-top:2px}
+.step .st{font-size:12.5px;margin-top:4px;color:var(--muted)}
+.step.pass{border-color:var(--pass);background:var(--pass-bg)} .step.pass .st{color:var(--pass)}
+.step.fail{border-color:var(--fail);background:var(--fail-bg)} .step.fail .st{color:var(--fail)}
+.step.skip .h,.step.skip .n{opacity:.55}
+.step.run{border-color:var(--accent)}
+.arrow{align-self:center;color:var(--muted);font-size:18px}
+.verdict{display:flex;align-items:center;gap:12px;border-radius:12px;padding:14px 18px;margin-bottom:16px;font-weight:650;font-size:16px}
+.verdict.pass{background:var(--pass-bg);color:var(--pass);border:1px solid var(--pass)}
+.verdict.changes_requested{background:var(--fail-bg);color:var(--fail);border:1px solid var(--fail)}
+.verdict.pending_llm_review{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn)}
+.verdict small{font-weight:500;color:var(--muted);font-size:13px}
+.rules{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.rule{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel);opacity:.35;transition:opacity .25s,border-color .25s}
+.rule.shown{opacity:1}
+.rule .id{font:600 12px var(--mono);min-width:30px;padding-top:2px}
+.rule .tt{flex:1;font-size:13.5px}
+.pill{font-size:11px;font-weight:700;letter-spacing:.05em;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.pill.pass{background:var(--pass-bg);color:var(--pass)} .pill.fail{background:var(--fail-bg);color:var(--fail)}
+.pill.skip{background:var(--skip-bg);color:var(--skip)} .pill.wait{background:var(--soft);color:var(--muted)}
+.rule.fail{border-color:var(--fail)}
+.note{font-size:12px;color:var(--muted);margin-top:3px}
+.finding{border-left:3px solid var(--fail);padding:8px 12px;margin:8px 0;background:var(--fail-bg);border-radius:0 8px 8px 0}
+.finding .loc{font:12.5px var(--mono)}
+.finding .loc a{color:var(--fail);text-decoration:none;border-bottom:1px dotted}
+.finding .fix{color:var(--muted);font-size:13px;margin-top:2px}
+.comment{border-left:3px solid var(--accent);padding:8px 12px;margin:8px 0;background:var(--soft);border-radius:0 8px 8px 0}
+.cat{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);margin-right:6px}
+.skipped{color:var(--muted);font-style:italic}
+.diff{font:12.5px/1.55 var(--mono);border:1px solid var(--line);border-radius:10px;overflow:auto;background:var(--panel)}
+.dfile{padding:8px 12px;background:var(--soft);border-bottom:1px solid var(--line);font-weight:600;position:sticky;left:0}
+.dl{display:grid;grid-template-columns:44px 44px 1fr;white-space:pre}
+.dl span:nth-child(-n+2){color:var(--muted);text-align:right;padding-right:8px;user-select:none;opacity:.7}
+.dl.add{background:color-mix(in srgb,var(--pass-bg) 85%,transparent)} .dl.del{background:color-mix(in srgb,var(--fail-bg) 70%,transparent)}
+.dl.hunk{color:var(--accent);background:var(--soft)}
+.dl.hit{outline:2px solid var(--fail);outline-offset:-2px}
+.anno{margin:4px 12px 8px 100px;font-family:system-ui,sans-serif;white-space:normal}
+.anno .finding{margin:0}
+.flash{animation:flash 1.2s}
+@keyframes flash{0%{background:var(--warn-bg)}100%{background:transparent}}
+pre.json{font:12px/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;max-height:420px}
+details summary{cursor:pointer;font-weight:600}
+.err{background:var(--fail-bg);color:var(--fail);border:1px solid var(--fail);border-radius:10px;padding:12px 16px;margin-bottom:16px}
+.hidden{display:none}
+@media (max-width:900px){.layout{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}.rules{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.arrow{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Compliance Review</h1>
+  <span class="tag">Rules first, model for the gray zone.</span>
+  <span class="spacer"></span>
+  <span class="hint">LLM reviewer</span>
+  <div class="seg" role="group" aria-label="LLM reviewer">
+    <button type="button" data-llm="mock" aria-pressed="true" title="Deterministic stand-in reviewer (no API key)">Mock</button>
+    <button type="button" data-llm="none" aria-pressed="false" title="Stop at the gate; Claude reviews in Claude Code">Gate only</button>
+  </div>
+</header>
+<div class="layout">
+  <aside>
+    <h2>Sample PRs (offline)</h2>
+    <div class="list" id="prs"></div>
+    <h2>Receipts</h2>
+    <div class="list" id="receipts"><div class="empty">No reviews yet.</div></div>
+  </aside>
+  <main>
+    <div id="error" class="err hidden" role="alert"></div>
+
+    <form class="card" id="urlform" autocomplete="off">
+      <h3>Review a GitHub pull request</h3>
+      <div class="urlrow">
+        <input id="url" type="url" required placeholder="https://github.com/owner/repo/pull/123" aria-label="Pull request link">
+        <input id="project" type="text" placeholder="project folder (auto)" aria-label="Project folder inside the repo" title="Folder that holds prompts/, tools/, config/, pipeline/. Leave empty to detect it.">
+        <button class="btn" id="go" type="submit">Review PR</button>
+      </div>
+      <p class="hint" id="gohint">Fetches the PR with your <code>gh</code> login, checks out its head commit locally, and runs R1–R10. Nothing from the PR is executed.</p>
+    </form>
+
+    <section class="card hidden" id="prcard">
+      <h3 id="prkind">Change under review</h3>
+      <p class="pr-title"><a id="title" target="_blank" rel="noopener noreferrer"></a></p>
+      <div class="hint" id="prmeta"></div>
+      <div class="desc" id="desc"></div>
+      <div class="chips" id="files"></div>
+    </section>
+
+    <div class="flow" id="flow">
+      <div class="step" id="s1"><div class="n">Step 1</div><div class="h">Deterministic gate · R1–R10</div><div class="st">Waiting</div></div>
+      <div class="arrow">→</div>
+      <div class="step" id="s2"><div class="n">Step 2</div><div class="h">LLM review</div><div class="st">Runs only if the gate passes</div></div>
+      <div class="arrow">→</div>
+      <div class="step" id="s3"><div class="n">Step 3</div><div class="h">Receipt</div><div class="st">Written for every review</div></div>
+    </div>
+
+    <div id="verdict" class="verdict hidden"></div>
+
+    <section class="card">
+      <h3>Harness rules</h3>
+      <div class="rules" id="rules"></div>
+    </section>
+
+    <section class="card hidden" id="findingsCard">
+      <h3>Findings: fix these before the review continues</h3>
+      <div id="findings"></div>
+    </section>
+
+    <section class="card hidden" id="reviewCard">
+      <h3>LLM review</h3>
+      <div id="review"></div>
+    </section>
+
+    <section class="card hidden" id="diffCard">
+      <h3>Diff</h3>
+      <div class="diff" id="diff"></div>
+    </section>
+
+    <section class="card hidden" id="receiptCard">
+      <h3>Receipt</h3>
+      <div class="row" style="margin-bottom:10px">
+        <span class="chip" id="receiptPath"></span>
+        <button class="btn ghost" id="download" type="button">Download JSON</button>
+      </div>
+      <details><summary>Show JSON</summary><pre class="json" id="receiptJson"></pre></details>
+    </section>
+  </main>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
