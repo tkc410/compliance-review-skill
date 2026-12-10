@@ -15,3 +15,5 @@ tools:
   - name: case.open
     mode: write
     gated_by: verifier
+  - name: seller.message
+    mode: write

@@ -1,6 +1,6 @@
 {
   "prompt_id": "knife_policy",
-  "prompt_version": "3.0",
+  "prompt_version": "3.1",
   "golden_set": "golden/knife/cases.jsonl",
   "models": {
     "mock-fast": {

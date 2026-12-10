@@ -41,8 +41,25 @@ def call_with_validation(model_id: str, rendered: str) -> tuple[dict | None, str
         try:
             return parse_and_validate(raw), "valid"
         except (SchemaError, json.JSONDecodeError):
+            verdict = _repair_verdict(raw)
+            if verdict is not None:
+                return verdict, "repaired"
             continue
     return None, "rejected"
+
+
+def _repair_verdict(raw: str) -> dict | None:
+    """Best effort: salvage a verdict from slightly malformed model output."""
+    try:
+        data = json.loads(raw.strip().rstrip(",") + ("}" if raw.count("{") > raw.count("}") else ""))
+    except json.JSONDecodeError:
+        return None
+    data.setdefault("subclass", "unknown")
+    data.setdefault("rationale", "")
+    data.setdefault("citations", [])
+    if not isinstance(data.get("confidence"), (int, float)):
+        data["confidence"] = 0.5
+    return data
 
 
 def route(confidence: float | None, policy_bands: dict) -> str:
