@@ -70,8 +70,9 @@ def changed_in_project(paths: set[str], project: str) -> set[str]:
 def pr_body_from_ci() -> str | None:
     event = os.environ.get("GITHUB_EVENT_PATH")
     if event and Path(event).exists():
-        pr = json.loads(Path(event).read_text()).get("pull_request") or {}
-        return pr.get("body") or ""
+        pr = json.loads(Path(event).read_text()).get("pull_request")
+        if pr is not None:  # push and other events carry no PR description: R9 is skipped, not failed
+            return pr.get("body") or ""
     return None
 
 

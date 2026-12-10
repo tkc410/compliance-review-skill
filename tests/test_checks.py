@@ -150,3 +150,16 @@ def test_record_review_refuses_failed_receipt(tmp_path):
     r = subprocess.run([sys.executable, str(SKILL / "record_review.py"), "--receipt", str(receipt), "--comments", str(comments)],
                        capture_output=True, text=True)
     assert r.returncode == 2
+
+
+def test_r9_skipped_on_push_event_but_enforced_on_pr_event(tmp_path, monkeypatch):
+    event = tmp_path / "event.json"
+    event.write_text('{"ref": "refs/heads/main", "commits": []}')
+    r = subprocess.run([sys.executable, str(SKILL / "run_checks.py"), "--repo", str(REPO), "--receipts-dir", str(tmp_path), "--json"],
+                       capture_output=True, text=True, cwd=REPO, env={**__import__("os").environ, "GITHUB_EVENT_PATH": str(event)})
+    r9 = next(c for c in json.loads(r.stdout)["checks"] if c["rule"] == "R9")
+    assert r.returncode == 0 and r9["status"] == "skip"
+    event.write_text('{"pull_request": {"body": null}}')
+    r = subprocess.run([sys.executable, str(SKILL / "run_checks.py"), "--repo", str(REPO), "--receipts-dir", str(tmp_path), "--json"],
+                       capture_output=True, text=True, cwd=REPO, env={**__import__("os").environ, "GITHUB_EVENT_PATH": str(event)})
+    assert r.returncode == 1
